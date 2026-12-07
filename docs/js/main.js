@@ -541,7 +541,11 @@ function closeShare() {
   modal.hidden = true;
   lastFocus?.focus?.();
 }
-$('#btn-share').addEventListener('click', openShare);
+// If this visitor has hung an ornament, Share reopens their personal share picture; otherwise the plain link/QR window.
+$('#btn-share').addEventListener('click', () => {
+  const mineOrn = mine.all().map((id) => S.ornaments.get(id)).filter(Boolean).sort((p, q) => q.createdAt - p.createdAt)[0];
+  if (mineOrn) showPosted(mineOrn); else openShare();
+});
 $('#share-close').addEventListener('click', closeShare);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeShare(); });
 $('#share-copy').addEventListener('click', async () => {
@@ -554,7 +558,7 @@ $('#share-native').addEventListener('click', () => {
 });
 
 /* ---------- "your ornament is on the tree" share window ---------- */
-const BUILD = '2026-12-07c';
+const BUILD = '2026-12-07d';
 let posted = null; // { el, img, blob, url, lastFocus }
 
 const inviteText = () => `I just hung my ornament on our ${schoolName} Christmas tree! 🎄 Come and join us in decorating it: ${shareUrl()}`;
@@ -643,25 +647,36 @@ async function makeShareImage(o) {
   }
 
   // invitation
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 74px ${serif}`;
-  ctx.fillText('Come and join us', W / 2, 810, W - 160);
-
+  // Both title lines are shrunk (never cut off) so they stay inside the gold frame.
+  const MAXW = W - 220;
   const a = 'decorating our ';
   const b = 'Christmas tree';
-  ctx.font = `700 74px ${serif}`;
-  const wa = ctx.measureText(a).width;
-  ctx.font = `italic 600 74px ${serif}`;
-  const wb = ctx.measureText(b).width;
-  let x = (W - (wa + wb)) / 2;
-  if (wa + wb > W - 120) x = 60;
+  let fs = 74;
+  const widths = (size) => {
+    ctx.font = `700 ${size}px ${serif}`;
+    const w1 = ctx.measureText('Come and join us').width;
+    const wa = ctx.measureText(a).width;
+    ctx.font = `italic 600 ${size}px ${serif}`;
+    const wb = ctx.measureText(b).width;
+    return { w1, wa, wb };
+  };
+  let m = widths(fs);
+  const widest = Math.max(m.w1, m.wa + m.wb);
+  if (widest > MAXW) { fs = Math.floor(fs * (MAXW / widest)); m = widths(fs); }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${fs}px ${serif}`;
+  ctx.fillText('Come and join us', W / 2, 810);
+
+  const x = (W - (m.wa + m.wb)) / 2;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 74px ${serif}`;
-  ctx.fillText(a, x, 896);
+  ctx.font = `700 ${fs}px ${serif}`;
+  ctx.fillText(a, x, 810 + fs * 1.2);
   ctx.fillStyle = '#fbad18';
-  ctx.font = `italic 600 74px ${serif}`;
-  ctx.fillText(b, x + wa, 896);
+  ctx.font = `italic 600 ${fs}px ${serif}`;
+  ctx.fillText(b, x + m.wa, 810 + fs * 1.2);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
@@ -695,7 +710,11 @@ function ensurePosted() {
           <button class="btn btn-glass" id="posted-save" type="button">Save image</button>
           <button class="btn btn-glass" id="posted-copy" type="button">Copy invite</button>
         </div>
-        <button class="link-btn" id="posted-done" type="button">Maybe later</button>
+        <div class="row2">
+          <button class="link-btn" id="posted-qr" type="button">Show QR code</button>
+          <button class="link-btn" id="posted-done" type="button">Close</button>
+        </div>
+        <p class="tiny">You can share again anytime with the Share button.</p>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -703,7 +722,8 @@ function ensurePosted() {
 
   el.addEventListener('click', (e) => { if (e.target === el) closePosted(); });
   el.querySelector('#posted-x').addEventListener('click', closePosted);
-  el.querySelector('#posted-done').addEventListener('click', closePosted);
+  el.querySelector('#posted-done').addEventListener('click', () => closePosted());
+  el.querySelector('#posted-qr').addEventListener('click', () => { closePosted(true); openShare(); });
 
   el.querySelector('#posted-share').addEventListener('click', async () => {
     const title = `${schoolName} Christmas Tree`;
@@ -762,11 +782,11 @@ async function showPosted(o) {
   }
 }
 
-function closePosted() {
+function closePosted(silent = false) {
   if (!posted) return;
   posted.el.hidden = true;
   posted.lastFocus?.focus?.();
-  if (left() > 0) toast(`You can hang ${left()} more ornament${left() === 1 ? '' : 's'}. ✨`);
+  if (!silent && left() > 0) toast(`You can hang ${left()} more ornament${left() === 1 ? '' : 's'}. ✨`);
 }
 
 /* ---------- audio ---------- */
