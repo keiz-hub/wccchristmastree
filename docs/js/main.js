@@ -544,7 +544,8 @@ function closeShare() {
 // If this visitor has hung an ornament, Share reopens their personal share picture; otherwise the plain link/QR window.
 $('#btn-share').addEventListener('click', () => {
   const mineOrn = mine.all().map((id) => S.ornaments.get(id)).filter(Boolean).sort((p, q) => q.createdAt - p.createdAt)[0];
-  if (mineOrn) showPosted(mineOrn); else openShare();
+  // Everyone gets the same window: own ornament if they have one, otherwise a generic invitation picture.
+  showPosted(mineOrn || { type: 'star', color: '#fbad18', name: '', generic: true });
 });
 $('#share-close').addEventListener('click', closeShare);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeShare(); });
@@ -558,7 +559,7 @@ $('#share-native').addEventListener('click', () => {
 });
 
 /* ---------- "your ornament is on the tree" share window ---------- */
-const BUILD = '2026-12-07d';
+const BUILD = '2026-12-07e';
 let posted = null; // { el, img, blob, url, lastFocus }
 
 const inviteText = () => `I just hung my ornament on our ${schoolName} Christmas tree! 🎄 Come and join us in decorating it: ${shareUrl()}`;
@@ -681,7 +682,7 @@ async function makeShareImage(o) {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
   ctx.font = `500 34px ${sans}`;
-  ctx.fillText(`Hung by ${o.name || 'a classmate'}`, W / 2, 964, W - 200);
+  ctx.fillText(o.name ? `Hung by ${o.name}` : 'Hang your own ornament today', W / 2, 964, W - 200);
 
   ctx.fillStyle = '#fbad18';
   ctx.font = `600 28px ${sans}`;
@@ -706,6 +707,16 @@ function ensurePosted() {
       <div class="share-preview"><img id="posted-img" alt="Picture of your ornament with an invitation to decorate our Christmas tree" width="300" height="300"></div>
       <div class="share-actions">
         <button class="btn btn-primary wide" id="posted-share" type="button">Share with friends</button>
+        <div class="row2">
+          <button class="btn btn-glass" id="posted-messenger" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.9 3 3 6.8 3 11.5c0 2.6 1.2 4.9 3.1 6.4V21l3-1.7c.9.3 1.9.4 2.9.4 5.1 0 9-3.8 9-8.2S17.100 3 12 3Z"/><path d="m7.500 13.500 3.200-3.400 2.300 2.300 3.400-2.300"/></svg>
+            <span>Messenger</span>
+          </button>
+          <button class="btn btn-glass" id="posted-facebook" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8.500c0-.3.200-.5.500-.5Z"/></svg>
+            <span>Facebook</span>
+          </button>
+        </div>
         <div class="row2">
           <button class="btn btn-glass" id="posted-save" type="button">Save image</button>
           <button class="btn btn-glass" id="posted-copy" type="button">Copy invite</button>
@@ -762,11 +773,37 @@ function ensurePosted() {
     const ok = await copyText(inviteText());
     toast(ok ? 'Invite copied — paste it to your friends! 🔗' : 'Press and hold the link to copy it.', ok ? 'info' : 'error');
   });
+
+  // Messenger: on phones this opens the Messenger app with the link ready to send.
+  // Computers have no Messenger share address, so we copy the invite and open Messenger to paste it.
+  el.querySelector('#posted-messenger').addEventListener('click', async () => {
+    const link = shareUrl();
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      const t = setTimeout(async () => {
+        if (document.hidden) return; // the app opened
+        const ok = await copyText(inviteText());
+        toast(ok ? 'Invite copied — open Messenger and paste it. 💬' : 'Messenger did not open. Use “Copy invite” instead.', ok ? 'info' : 'error', 5000);
+      }, 1600);
+      document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
+      window.location.href = `fb-messenger://share/?link=${encodeURIComponent(link)}`;
+    } else {
+      const ok = await copyText(inviteText());
+      toast(ok ? 'Invite copied — paste it into the Messenger chat. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 5000);
+      window.open('https://www.messenger.com/', '_blank', 'noopener');
+    }
+  });
+
+  el.querySelector('#posted-facebook').addEventListener('click', () => {
+    const u = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl())}&quote=${encodeURIComponent('Come and join us in decorating our Christmas tree! 🎄')}`;
+    window.open(u, '_blank', 'noopener,width=640,height=560');
+  });
   return posted;
 }
 
 async function showPosted(o) {
   const p = ensurePosted();
+  p.el.querySelector('#posted-title').textContent = o.generic ? 'Share our Christmas tree' : 'Your ornament is on the tree!';
+  p.el.querySelector('.muted').textContent = o.generic ? 'Invite your friends to come and hang an ornament too.' : 'Invite your friends to come and decorate it too.';
   p.blob = null;
   p.img.removeAttribute('src');
   p.lastFocus = document.activeElement;
@@ -792,9 +829,23 @@ function closePosted(silent = false) {
 /* ---------- audio ---------- */
 const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
 const soundBtn = $('#btn-sound');
+// Music credit (set MUSIC_CREDIT in config.js). Shown while the music is playing.
+const creditText = String(cfg.MUSIC_CREDIT || '').trim();
+let creditEl = null;
+if (creditText) {
+  creditEl = document.createElement('p');
+  creditEl.id = 'music-credit';
+  creditEl.textContent = `♪ ${creditText}`;
+  creditEl.hidden = true;
+  document.body.appendChild(creditEl);
+} else if (cfg.MUSIC_URL) {
+  console.warn('MUSIC_URL is set but MUSIC_CREDIT is empty. Add the music credit/licence text to config.js.');
+}
 function paintSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
+  if (creditEl) creditEl.hidden = !on;
+  document.body.classList.toggle('has-credit', !!(creditEl && on));
 }
 soundBtn.addEventListener('click', async () => {
   const wasOn = audio.isOn();
