@@ -57,7 +57,7 @@ let sceneReady = false;
 let bootGone = false;
 const bootEl = $('#boot');
 function maybeHideBoot(force = false) {
-  if (bootGone || !sceneReady || (!S.loaded && !force)) return;
+  if (bootGone || (!force && (!sceneReady || !S.loaded))) return;
   bootGone = true;
   bootEl.classList.add('done');
   setTimeout(() => bootEl.remove(), 1000);
@@ -151,7 +151,8 @@ function startStream() {
       const isNew = upsert(ornament, { animate: true });
       setStats(stats);
       updateLeft();
-      if (isNew && !mine.has(ornament.id)) {
+      // `S.sending` covers the moment our own ornament arrives over the stream before the POST reply does.
+      if (isNew && !S.sending && !mine.has(ornament.id)) {
         toast(`${ornament.name || 'Someone'} hung a new ornament ✨`);
       }
       refreshDrawer();
@@ -417,8 +418,9 @@ $('#step1-next').addEventListener('click', () => goStep(2));
 $('#step2-next').addEventListener('click', () => goStep(3));
 
 const NUDGE = { a: 0.14, h: 0.045 };
-$('#nudge-left').addEventListener('click', () => setSpot(S.draft.a - NUDGE.a, S.draft.h));
-$('#nudge-right').addEventListener('click', () => setSpot(S.draft.a + NUDGE.a, S.draft.h));
+// On the visible (front) side of the tree, a larger angle `a` moves an ornament to the LEFT.
+$('#nudge-left').addEventListener('click', () => setSpot(S.draft.a + NUDGE.a, S.draft.h));
+$('#nudge-right').addEventListener('click', () => setSpot(S.draft.a - NUDGE.a, S.draft.h));
 $('#nudge-up').addEventListener('click', () => setSpot(S.draft.a, S.draft.h + NUDGE.h));
 $('#nudge-down').addEventListener('click', () => setSpot(S.draft.a, S.draft.h - NUDGE.h));
 
@@ -463,7 +465,7 @@ $('#step-3').addEventListener('submit', async (e) => {
     refreshDrawer();
     scene.focusAngle(res.ornament.a);
     audio.chime();
-    toast(left() > 0 ? `Hung! You have ${left()} more to place. ✨` : 'Hung! Thank you for decorating our tree. 💙');
+    showPosted(res.ornament);
     $('#in-msg').value = '';
     $('#in-seal').checked = false;
     $('#msg-count').textContent = `0 / ${S.limits.messageMax}`;
@@ -551,32 +553,249 @@ $('#share-native').addEventListener('click', () => {
   navigator.share({ title: `${schoolName} Christmas Tree`, text: 'Come hang an ornament on our school Christmas tree! 🎄', url: shareUrl() }).catch(() => {});
 });
 
+/* ---------- "your ornament is on the tree" share window ---------- */
+const BUILD = '2026-12-07c';
+let posted = null; // { el, img, blob, url, lastFocus }
+
+const inviteText = () => `I just hung my ornament on our ${schoolName} Christmas tree! 🎄 Come and join us in decorating it: ${shareUrl()}`;
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+/** Draws a square, brand-coloured picture of the visitor's own ornament with the invitation. */
+async function makeShareImage(o) {
+  const W = 1080;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = W;
+  const ctx = c.getContext('2d');
+  try {
+    await Promise.all([
+      document.fonts.load('700 78px "Playfair Display"'),
+      document.fonts.load('italic 600 78px "Playfair Display"'),
+      document.fonts.load('500 34px Inter'),
+    ]);
+  } catch { /* fall back to system fonts */ }
+  const serif = '"Playfair Display", Georgia, "Times New Roman", serif';
+  const sans = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+  // background
+  const bg = ctx.createLinearGradient(0, 0, 0, W);
+  bg.addColorStop(0, '#1d4fb3');
+  bg.addColorStop(0.45, '#143980');
+  bg.addColorStop(1, '#081a44');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, W);
+
+  // soft gold glow behind the ornament
+  const glow = ctx.createRadialGradient(W / 2, 430, 30, W / 2, 430, 400);
+  glow.addColorStop(0, 'rgba(251,173,24,0.42)');
+  glow.addColorStop(1, 'rgba(251,173,24,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, W);
+
+  // snow
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.5})`;
+    ctx.beginPath();
+    ctx.arc(rnd() * W, rnd() * W, 1.5 + rnd() * 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // gold frame
+  ctx.strokeStyle = '#fbad18';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(34, 34, W - 68, W - 68);
+  ctx.strokeStyle = 'rgba(251,173,24,0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(54, 54, W - 108, W - 108);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  // school name
+  ctx.fillStyle = '#fbad18';
+  ctx.font = `600 30px ${sans}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '6px';
+  ctx.fillText(schoolName.toUpperCase(), W / 2, 130, W - 200);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+  // the visitor's ornament (rendered from the real 3D model)
+  const url = thumbnail(o.type, o.color, 640);
+  if (url) {
+    try {
+      const img = await loadImage(url);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 40;
+      ctx.shadowOffsetY = 18;
+      ctx.drawImage(img, W / 2 - 280, 175, 560, 560);
+      ctx.restore();
+    } catch { /* leave the glow only */ }
+  }
+
+  // invitation
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 74px ${serif}`;
+  ctx.fillText('Come and join us', W / 2, 810, W - 160);
+
+  const a = 'decorating our ';
+  const b = 'Christmas tree';
+  ctx.font = `700 74px ${serif}`;
+  const wa = ctx.measureText(a).width;
+  ctx.font = `italic 600 74px ${serif}`;
+  const wb = ctx.measureText(b).width;
+  let x = (W - (wa + wb)) / 2;
+  if (wa + wb > W - 120) x = 60;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 74px ${serif}`;
+  ctx.fillText(a, x, 896);
+  ctx.fillStyle = '#fbad18';
+  ctx.font = `italic 600 74px ${serif}`;
+  ctx.fillText(b, x + wa, 896);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.font = `500 34px ${sans}`;
+  ctx.fillText(`Hung by ${o.name || 'a classmate'}`, W / 2, 964, W - 200);
+
+  ctx.fillStyle = '#fbad18';
+  ctx.font = `600 28px ${sans}`;
+  ctx.fillText(shareUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1018, W - 200);
+
+  const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+  return { blob, url: c.toDataURL('image/png') };
+}
+
+function ensurePosted() {
+  if (posted) return posted;
+  const el = document.createElement('div');
+  el.className = 'modal';
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="modal-card glass posted" role="dialog" aria-modal="true" aria-labelledby="posted-title">
+      <button class="icon-btn small modal-x" id="posted-x" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 id="posted-title">Your ornament is on the tree!</h2>
+      <p class="muted">Invite your friends to come and decorate it too.</p>
+      <div class="share-preview"><img id="posted-img" alt="Picture of your ornament with an invitation to decorate our Christmas tree" width="300" height="300"></div>
+      <div class="share-actions">
+        <button class="btn btn-primary wide" id="posted-share" type="button">Share with friends</button>
+        <div class="row2">
+          <button class="btn btn-glass" id="posted-save" type="button">Save image</button>
+          <button class="btn btn-glass" id="posted-copy" type="button">Copy invite</button>
+        </div>
+        <button class="link-btn" id="posted-done" type="button">Maybe later</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  posted = { el, img: el.querySelector('#posted-img'), blob: null, url: '', lastFocus: null };
+
+  el.addEventListener('click', (e) => { if (e.target === el) closePosted(); });
+  el.querySelector('#posted-x').addEventListener('click', closePosted);
+  el.querySelector('#posted-done').addEventListener('click', closePosted);
+
+  el.querySelector('#posted-share').addEventListener('click', async () => {
+    const title = `${schoolName} Christmas Tree`;
+    try {
+      if (posted.blob) {
+        const file = new File([posted.blob], 'my-christmas-ornament.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title, text: inviteText() });
+          return;
+        }
+      }
+      if (navigator.share) {
+        await navigator.share({ title, text: 'Come and join us in decorating our Christmas tree! 🎄', url: shareUrl() });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // the person closed the share sheet
+    }
+    const ok = await copyText(inviteText());
+    toast(ok ? 'Invite copied — paste it to your friends! 🔗' : 'Could not copy. Use “Save image” and send it instead.', ok ? 'info' : 'error');
+  });
+
+  el.querySelector('#posted-save').addEventListener('click', () => {
+    if (!posted.blob) { toast('The picture is still being made — one moment…'); return; }
+    const href = URL.createObjectURL(posted.blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = 'my-christmas-ornament.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 4000);
+  });
+
+  el.querySelector('#posted-copy').addEventListener('click', async () => {
+    const ok = await copyText(inviteText());
+    toast(ok ? 'Invite copied — paste it to your friends! 🔗' : 'Press and hold the link to copy it.', ok ? 'info' : 'error');
+  });
+  return posted;
+}
+
+async function showPosted(o) {
+  const p = ensurePosted();
+  p.blob = null;
+  p.img.removeAttribute('src');
+  p.lastFocus = document.activeElement;
+  p.el.hidden = false;
+  p.el.querySelector('#posted-share').focus({ preventScroll: true });
+  try {
+    const { blob, url } = await makeShareImage(o);
+    p.blob = blob;
+    p.url = url;
+    p.img.src = url;
+  } catch (err) {
+    console.warn('Could not make share picture', err);
+  }
+}
+
+function closePosted() {
+  if (!posted) return;
+  posted.el.hidden = true;
+  posted.lastFocus?.focus?.();
+  if (left() > 0) toast(`You can hang ${left()} more ornament${left() === 1 ? '' : 's'}. ✨`);
+}
+
 /* ---------- audio ---------- */
-/*const soundBtn = $('#btn-sound');
-soundBtn.addEventListener('click', async () => {
-  const on = await audio.toggle();
+const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
+const soundBtn = $('#btn-sound');
+function paintSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
-});*/
-
-const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
-$('#btn-sound').addEventListener('click', async (e) => {
+}
+soundBtn.addEventListener('click', async () => {
+  const wasOn = audio.isOn();
+  if (!wasOn) paintSound(true); // show the change immediately; undo below if the browser refuses to play
   const on = await audio.toggle();
-  e.currentTarget.setAttribute('aria-pressed', String(on));
-  e.currentTarget.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
+  paintSound(on);
+  if (!wasOn && !on) toast('Could not play the music. Check the MUSIC_URL file name in config.js.', 'error', 6000);
 });
 
 /* ---------- keyboard ---------- */
 stage.addEventListener('keydown', (e) => {
   const k = e.key;
-  if (k === 'ArrowLeft') { scene.nudgeYaw(0.18); e.preventDefault(); }
-  else if (k === 'ArrowRight') { scene.nudgeYaw(-0.18); e.preventDefault(); }
+  if (k === 'ArrowLeft') { scene.nudgeYaw(-0.18); e.preventDefault(); }
+  else if (k === 'ArrowRight') { scene.nudgeYaw(0.18); e.preventDefault(); }
   else if (k === '+' || k === '=') { scene.zoomBy(0.88); e.preventDefault(); }
   else if (k === '-' || k === '_') { scene.zoomBy(1.14); e.preventDefault(); }
 });
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!modal.hidden) closeShare();
+  if (posted && !posted.el.hidden) closePosted();
+  else if (!modal.hidden) closeShare();
   else if (!sheet.hidden) closeSheet();
   else if (!drawer.hidden) closeDrawer();
   else if (!card.hidden) closeCard();
@@ -597,3 +816,4 @@ boot();
 
 // Handy for debugging in the console.
 window.__tree = { scene, S };
+console.info(`Christmas tree build ${BUILD}`);
