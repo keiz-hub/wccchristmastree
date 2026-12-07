@@ -15,11 +15,14 @@ $('#boot-school').textContent = schoolName;
 document.title = `${schoolName} Christmas Tree`;
 if (cfg.BACKGROUND) document.documentElement.style.setProperty('--bg-url', `url("${cfg.BACKGROUND}")`);
 document.querySelector('#bg .bg-img').style.setProperty('--bg-url', `url("${cfg.BACKGROUND || ''}")`);
+// The page already did this in a small early script (so the logo shows instantly); this is the backup.
 for (const [crest, text] of [[$('#crest'), $('#crest-text')], [$('#boot-crest'), $('#boot-crest-text')]]) {
+  if (!text) continue; // already replaced by the logo image
   if (cfg.CREST_IMAGE) {
     const img = new Image();
     img.src = cfg.CREST_IMAGE;
     img.alt = '';
+    img.onerror = () => { img.replaceWith(text); text.textContent = short; };
     text.replaceWith(img);
   } else {
     text.textContent = short;
@@ -559,7 +562,7 @@ $('#share-native').addEventListener('click', () => {
 });
 
 /* ---------- "your ornament is on the tree" share window ---------- */
-const BUILD = '2026-12-07e';
+const BUILD = '2026-12-07f';
 let posted = null; // { el, img, blob, url, lastFocus }
 
 const inviteText = () => `I just hung my ornament on our ${schoolName} Christmas tree! 🎄 Come and join us in decorating it: ${shareUrl()}`;
@@ -854,6 +857,29 @@ soundBtn.addEventListener('click', async () => {
   paintSound(on);
   if (!wasOn && !on) toast('Could not play the music. Check the MUSIC_URL file name in config.js.', 'error', 6000);
 });
+
+// Music on by default. Browsers only allow sound after a first tap/click/key press, so we start it then.
+// Set MUSIC_AUTOPLAY: false in config.js to keep it off until someone presses the speaker button.
+async function startMusic() {
+  if (audio.isOn()) return true;
+  const on = await audio.toggle();
+  paintSound(on);
+  return on;
+}
+function armAutoplay() {
+  const events = ['pointerup', 'touchend', 'keydown', 'click'];
+  const stop = () => events.forEach((ev) => window.removeEventListener(ev, handler, true));
+  async function handler(e) {
+    stop();
+    if (e.target && e.target.closest && e.target.closest('#btn-sound')) return; // the person is using the speaker button themselves
+    await startMusic();
+  }
+  events.forEach((ev) => window.addEventListener(ev, handler, true));
+}
+if (cfg.MUSIC_AUTOPLAY !== false) {
+  if (cfg.MUSIC_URL) startMusic().then((ok) => { if (!ok) armAutoplay(); }); // some browsers allow it straight away
+  else armAutoplay();
+}
 
 /* ---------- keyboard ---------- */
 stage.addEventListener('keydown', (e) => {
