@@ -29,7 +29,7 @@ for (const [crest, text] of [[$('#crest'), $('#crest-text')], [$('#boot-crest'),
 /* ---------- state ---------- */
 const S = {
   ornaments: new Map(),
-  limits: { maxPerDevice: 5, nameMax: 30, messageMax: 40, revealAt: null, revealed: false },
+  limits: { maxPerDevice: 1, nameMax: 30, messageMax: 40, revealAt: null, revealed: false },
   stats: { ornaments: 0, contributors: 0 },
   loaded: false,
   draft: { type: 'bauble', color: PALETTE[0].hex, a: 0, h: 0.45, placed: false },
