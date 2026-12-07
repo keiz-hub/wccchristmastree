@@ -10,10 +10,10 @@ window.TREE_CONFIG = {
   SCHOOL_NAME: 'World Citi Colleges - Guimba Campus',
 
   // Letters shown inside the round crest (used when CREST_IMAGE is empty)
-  SCHOOL_SHORT: 'YS',
+  SCHOOL_SHORT: 'WCC',
 
   // Optional school logo (square PNG/SVG), e.g. 'assets/logo.png'
-  CREST_IMAGE: '',
+  CREST_IMAGE: 'assets/wcclogo.png',
 
   // The school photo used as background
   BACKGROUND: 'assets/school.jpg',
