@@ -846,7 +846,7 @@ if (creditText) {
 }
 function paintSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
-  soundBtn.setAttribute('aria-label', on ? 'Turn music on' : 'Turn music off');
+  soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
   if (creditEl) creditEl.hidden = !on;
   document.body.classList.toggle('has-credit', !!(creditEl && on));
 }
