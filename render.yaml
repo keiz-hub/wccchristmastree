@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: school-tree-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: echo "no build step"
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false          # e.g. https://YOUR-USERNAME.github.io
+      - key: ADMIN_KEY
+        sync: false          # choose a long random password
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: MAX_PER_DEVICE
+        value: "5"
+      - key: REVEAL_AT
+        value: "2026-12-25T00:00:00+08:00"
