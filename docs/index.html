@@ -10,17 +10,17 @@
   <!-- ✏️ After deploying, replace YOUR-USERNAME / YOUR-REPO with your real GitHub Pages address.
        Social apps (Facebook, Messenger, Viber, X) need absolute URLs for the preview image. -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Our School Christmas Tree">
+  <meta property="og:site_name" content="WCC Christmas Tree">
   <meta property="og:title" content="Decorate our school Christmas tree 🎄">
   <meta property="og:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
-  <meta property="og:url" content="https://YOUR-USERNAME.github.io/YOUR-REPO/">
-  <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/assets/og.png">
+  <meta property="og:url" content="https://keiz-hub.github.io/wccchristmastree/">
+  <meta property="og:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Decorate our school Christmas tree 🎄">
   <meta name="twitter:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
-  <meta name="twitter:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/assets/og.png">
+  <meta name="twitter:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,10 +36,31 @@
   }
   </script>
   <script src="config.js"></script>
+  <script>
+    // Watchdog: if the app never starts, say why instead of spinning forever.
+    (function () {
+      function say(msg) {
+        var n = document.getElementById('boot-note');
+        if (n) n.textContent = msg;
+        var b = document.querySelector('.boot-bar');
+        if (b) b.style.display = 'none';
+      }
+      window.addEventListener('error', function (e) { say('Error: ' + (e.message || 'script failed') + ' (press F12 for details)'); });
+      window.addEventListener('unhandledrejection', function (e) { say('Error: ' + ((e.reason && e.reason.message) || e.reason) + ' (press F12 for details)'); });
+      setTimeout(function () {
+        var n = document.getElementById('boot-note');
+        if (n && n.textContent === 'Lighting the tree…') {
+          say(location.protocol === 'file:'
+            ? 'Open this page through a local server (http://localhost:8080), not by double-clicking the file.'
+            : 'The 3D scripts did not load. Check your internet connection (three.js loads from cdn.jsdelivr.net), then reload.');
+        }
+      }, 10000);
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- ool photo background (blurred + brand overlay) -->
+  <!-- School photo background (blurred + brand overlay) -->
   <div id="bg" aria-hidden="true">
     <div class="bg-img"></div>
     <div class="bg-tint"></div>
@@ -53,9 +74,9 @@
   <!-- Top bar -->
   <header class="topbar glass">
     <div class="brand">
-      <div class="crest" id="crest" aria-hidden="true"><span id="crest-text">WCC</span></div>
+      <div class="crest" id="crest" aria-hidden="true"><span id="crest-text">SCH</span></div>
       <div class="brand-text">
-        <p class="eyebrow" id="ool-name">World Citi Colleges - Guimba Campus</p>
+        <p class="eyebrow" id="school-name">Your School</p>
         <h1>WCC <em>Christmas Tree</em></h1>
       </div>
     </div>
@@ -168,7 +189,7 @@
       <label class="switch" id="seal-row">
         <input type="checkbox" id="in-seal">
         <span class="track" aria-hidden="true"></span>
-        <span class="switch-text"><strong>Seal my wish</strong><small id="seal-help">Hidden until Christmas morning</small></span>
+        <span class="switch-text"><strong>Seal my wish</strong><small id="seal-help">Hidden until Christmas</small></span>
       </label>
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <button class="btn btn-primary wide" id="btn-hang" type="submit">Hang it on the tree</button>
@@ -194,7 +215,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
       <h2 id="share-title">Invite everyone to decorate</h2>
-      <p class="muted">One tree for all citizens. Anyone with this link can hang an ornament.</p>
+      <p class="muted">One tree for all world citizens. Anyone with this link can hang an ornament.</p>
       <div class="qr"><canvas id="qr-canvas" width="168" height="168" aria-label="QR code for the tree link" role="img"></canvas></div>
       <div class="copy-row">
         <input id="share-link" type="text" readonly aria-label="Tree link">
@@ -210,13 +231,38 @@
   <div class="boot" id="boot">
     <div class="boot-inner">
       <div class="crest big" id="boot-crest"><span id="boot-crest-text">WCC</span></div>
-      <p class="eyebrow" id="boot-school">World Citi Colleges - Guimba Campus</p>
+      <p class="eyebrow" id="boot-school">Your School</p>
       <h2>WCC <em>Christmas Tree</em></h2>
       <div class="boot-bar" aria-hidden="true"><i></i></div>
       <p class="boot-note" id="boot-note">Lighting the tree…</p>
     </div>
   </div>
 
+  <!-- Brand the loading screen immediately (before the 3D scripts finish downloading):
+       shows your logo image if CREST_IMAGE is set, otherwise the letters from config.js. -->
+  <script>
+    (function () {
+      var c = window.TREE_CONFIG || {};
+      var name = c.SCHOOL_NAME || 'Our School';
+      var short = String(c.SCHOOL_SHORT || name.slice(0, 3)).toUpperCase();
+      var school = document.getElementById('boot-school');
+      if (school) school.textContent = name;
+      [['boot-crest', 'boot-crest-text'], ['crest', 'crest-text']].forEach(function (ids) {
+        var text = document.getElementById(ids[1]);
+        if (!text) return;
+        if (c.CREST_IMAGE) {
+          var img = new Image();
+          img.alt = '';
+          img.onerror = function () { img.parentNode.replaceChild(text, img); text.textContent = short; };
+          text.textContent = '';
+          text.parentNode.replaceChild(img, text);
+          img.src = c.CREST_IMAGE;
+        } else {
+          text.textContent = short;
+        }
+      });
+    })();
+  </script>
   <noscript><p class="noscript">This tree needs JavaScript to shine. Please enable it and reload.</p></noscript>
 </body>
 </html>
