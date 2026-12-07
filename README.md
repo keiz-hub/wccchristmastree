@@ -24,7 +24,7 @@ Render's free disk is wiped on every redeploy, so ornaments are stored in a free
 
 ## 2. Database (Supabase, free)
 
-1. Create a project at <https://supabase.com>.
+1. Create a project at <https://supabase.com>. ZA0ECPQwf80igDZJ
 2. **SQL Editor → New query**, paste the contents of `server/supabase.sql`, **Run**.
 3. **Project Settings → API**: copy the **Project URL** and the **`service_role` secret key**. Keep the key private; never put it in `docs/`.
 
