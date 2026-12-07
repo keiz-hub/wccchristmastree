@@ -4,10 +4,10 @@
 window.TREE_CONFIG = {
   // URL of your backend (Render). Local testing: http://localhost:3000
   // After deploying on Render, paste its URL here, e.g. 'https://school-tree-api.onrender.com'
-  API_URL: 'http://localhost:3000',
+  API_URL: 'https://wccchristmastree.onrender.com',
 
   // Shown in the header above the title
-  SCHOOL_NAME: 'Your School Name',
+  SCHOOL_NAME: 'World Citi Colleges - Guimba Campus',
 
   // Letters shown inside the round crest (used when CREST_IMAGE is empty)
   SCHOOL_SHORT: 'YS',
