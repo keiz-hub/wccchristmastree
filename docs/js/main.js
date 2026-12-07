@@ -791,7 +791,7 @@ function ensurePosted() {
       window.location.href = `fb-messenger://share/?link=${encodeURIComponent(link)}`;
     } else {
       const ok = await copyText(inviteText());
-      toast(ok ? 'Invite copied — paste it into the Messenger chat. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 5000);
+      toast(ok ? 'Invite copied — paste it into the Messenger chat. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 6000);
       window.open('https://www.messenger.com/', '_blank', 'noopener');
     }
   });
