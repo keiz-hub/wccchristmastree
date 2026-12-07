@@ -21,5 +21,5 @@ window.TREE_CONFIG = {
   // Optional background music file (mp3/ogg). Leave empty to use the built-in soft music box.
   MUSIC_URL: 'assets/pasko.mp3',
   MUSIC_AUTOPLAY: true,
-  MUSIC_CREDIT: 'Music: ABS-CBN Christmas Station ID 2009 "Bro, Ikaw ang Star ng Pasko',
+  MUSIC_CREDIT: 'Music: ABS-CBN Christmas Station ID 2009 "Bro, Ikaw ang Star ng Pasko"',
 };
