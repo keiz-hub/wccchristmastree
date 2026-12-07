@@ -1,4 +1,5 @@
 /* Small UI helpers (no framework). */
+import { drawQr } from './qr.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -50,31 +51,13 @@ export function lockIcon() {
   return wrap.firstChild;
 }
 
-let qrLib = null;
-function loadQrLib() {
-  if (window.QRCode) return Promise.resolve(window.QRCode);
-  if (qrLib) return qrLib;
-  qrLib = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
-    s.async = true;
-    s.onload = () => (window.QRCode ? resolve(window.QRCode) : reject(new Error('QR lib missing')));
-    s.onerror = () => reject(new Error('QR lib failed to load'));
-    document.head.appendChild(s);
-  });
-  return qrLib;
-}
-
-/** Draws a QR code; resolves false if the library could not load (the link still works). */
+/** Draws a QR code with the built-in generator (no internet needed). Resolves false on failure. */
 export async function renderQr(canvas, text) {
   try {
-    const QR = await loadQrLib();
-    await new Promise((resolve, reject) => {
-      QR.toCanvas(canvas, text, { width: 168, margin: 0, color: { dark: '#143980', light: '#ffffff' } }, (err) => (err ? reject(err) : resolve()));
-    });
+    drawQr(canvas, text, { dark: '#143980', light: '#ffffff', margin: 2 });
     return true;
   } catch (err) {
-    console.warn(err);
+    console.warn('QR failed', err);
     return false;
   }
 }
