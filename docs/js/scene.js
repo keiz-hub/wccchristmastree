@@ -744,7 +744,15 @@ export function createScene(container, opts = {}) {
       onFirstFrame.forEach((fn) => fn());
     }
   }
-  renderer.setAnimationLoop(frame);
+  let frameFailed = false;
+  renderer.setAnimationLoop((now) => {
+    try {
+      frame(now);
+    } catch (err) {
+      if (!frameFailed) { frameFailed = true; console.error('Render loop error:', err); }
+      if (!firstFrame) { firstFrame = true; onFirstFrame.forEach((fn) => fn()); } // never trap the splash screen
+    }
+  });
 
   return {
     canvas,
