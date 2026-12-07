@@ -17,6 +17,6 @@ services:
       - key: SUPABASE_SERVICE_KEY
         sync: false
       - key: MAX_PER_DEVICE
-        value: "5"
+        value: "1"
       - key: REVEAL_AT
         value: "2026-12-25T00:00:00+08:00"
