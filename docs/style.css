@@ -292,6 +292,8 @@ body.sheet-open .dock, body.drawer-open .dock { opacity: 0; transform: translate
 .row2 .btn { padding: 0 12px; }
 .link-btn { background: none; border: 0; padding: 8px; color: var(--ink-soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .link-btn:hover { color: var(--white); }
+.row2 .link-btn { text-align: center; }
+.tiny { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); opacity: 0.8; }
 
 /* ---------- Toasts ---------- */
 .toasts { position: fixed; z-index: 30; top: calc(var(--safe-top) + 126px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 24px); }
