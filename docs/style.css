@@ -284,6 +284,15 @@ body.sheet-open .dock, body.drawer-open .dock { opacity: 0; transform: translate
 .copy-row input { flex: 1; min-width: 0; height: 54px; padding: 0 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.24); color: var(--white); font-size: 14px; outline: none; }
 .copy-row .btn { padding: 0 22px; }
 
+/* ---------- "Your ornament is on the tree" share window ---------- */
+.modal-card.posted { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.share-preview img { display: block; width: min(300px, 100%); height: auto; aspect-ratio: 1 / 1; margin: 0 auto 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+.share-actions { display: grid; gap: 10px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 .btn { padding: 0 12px; }
+.link-btn { background: none; border: 0; padding: 8px; color: var(--ink-soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--white); }
+
 /* ---------- Toasts ---------- */
 .toasts { position: fixed; z-index: 30; top: calc(var(--safe-top) + 126px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 24px); }
 .toast { padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; background: linear-gradient(180deg, rgba(14, 40, 100, 0.94), rgba(8, 26, 68, 0.96)); border: 1px solid var(--gold-line); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4); animation: toast 0.5s var(--ease) both; display: flex; align-items: center; gap: 9px; }
