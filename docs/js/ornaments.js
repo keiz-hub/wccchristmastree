@@ -311,7 +311,197 @@ function initThumb() {
   thumb = { renderer, scene, camera, canvas };
 }
 
-/** Returns a PNG data URL ('' if WebGL thumbnails are not possible). */
+/* --------------------------------------------------------------------------
+   Backup pictures drawn with the plain 2D canvas. Used when the small 3D preview
+   cannot be made (some school computers / browsers refuse a second WebGL view).
+   -------------------------------------------------------------------------- */
+function shade(hex, amt) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  let r = (n >> 16) & 255;
+  let g = (n >> 8) & 255;
+  let b = n & 255;
+  const target = amt < 0 ? 0 : 255;
+  const p = Math.abs(amt);
+  r = Math.round(r + (target - r) * p);
+  g = Math.round(g + (target - g) * p);
+  b = Math.round(b + (target - b) * p);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawFallback(type, color, size) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const x = c.getContext('2d');
+  const s = size / 100;
+  x.scale(s, s);
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  x.shadowColor = 'rgba(0,0,0,0.35)';
+  x.shadowBlur = 6 * s;
+  x.shadowOffsetY = 3 * s;
+  const GOLD = '#fbad18';
+
+  const sphere = (cx, cy, r, col) => {
+    const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+    g.addColorStop(0, shade(col, 0.6));
+    g.addColorStop(0.45, col);
+    g.addColorStop(1, shade(col, -0.5));
+    x.fillStyle = g;
+    x.beginPath();
+    x.arc(cx, cy, r, 0, Math.PI * 2);
+    x.fill();
+    x.save();
+    x.shadowColor = 'transparent';
+    x.fillStyle = 'rgba(255,255,255,0.6)';
+    x.beginPath();
+    x.ellipse(cx - r * 0.38, cy - r * 0.42, r * 0.22, r * 0.13, -0.6, 0, Math.PI * 2);
+    x.fill();
+    x.restore();
+  };
+  const loop = (cx, cy) => {
+    x.strokeStyle = GOLD;
+    x.lineWidth = 2.4;
+    x.beginPath();
+    x.arc(cx, cy, 4.2, 0, Math.PI * 2);
+    x.stroke();
+  };
+  const linear = (x0, y0, x1, y1, col) => {
+    const g = x.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, shade(col, 0.45));
+    g.addColorStop(0.5, col);
+    g.addColorStop(1, shade(col, -0.4));
+    return g;
+  };
+
+  switch (type) {
+    case 'star': {
+      const cx = 50, cy = 54, R = 40, r = 17;
+      x.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 ? r : R;
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const px = cx + Math.cos(a) * rad;
+        const py = cy + Math.sin(a) * rad;
+        if (i) x.lineTo(px, py); else x.moveTo(px, py);
+      }
+      x.closePath();
+      x.fillStyle = linear(20, 14, 80, 92, color);
+      x.fill();
+      x.strokeStyle = shade(color, -0.35);
+      x.lineWidth = 1.5;
+      x.stroke();
+      loop(50, 10);
+      break;
+    }
+    case 'candycane': {
+      const path = () => { x.beginPath(); x.moveTo(36, 92); x.lineTo(36, 42); x.arc(52, 42, 16, Math.PI, 0, false); x.lineTo(68, 52); };
+      x.lineWidth = 12; x.strokeStyle = '#fbf7f3'; path(); x.stroke();
+      x.save();
+      x.shadowColor = 'transparent';
+      x.lineCap = 'butt'; x.lineWidth = 12; x.strokeStyle = '#c8202a'; x.setLineDash([6, 7]);
+      path(); x.stroke();
+      x.restore();
+      break;
+    }
+    case 'gift': {
+      const light = ['#fbad18', '#d6dce8', '#7fb5ff', '#ffffff'].includes(String(color).toLowerCase());
+      const rib = light ? '#c1272d' : GOLD;
+      x.fillStyle = linear(20, 40, 80, 92, color);
+      x.fillRect(22, 46, 56, 44);
+      x.fillStyle = linear(16, 34, 84, 48, color);
+      x.fillRect(17, 34, 66, 14);
+      x.fillStyle = rib;
+      x.fillRect(45, 34, 10, 56);
+      x.beginPath(); x.ellipse(40, 27, 11, 7, -0.5, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(60, 27, 11, 7, 0.5, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(50, 31, 4.5, 0, Math.PI * 2); x.fill();
+      break;
+    }
+    case 'bell': {
+      x.fillStyle = linear(28, 20, 72, 20, color);
+      x.beginPath();
+      x.moveTo(29, 78);
+      x.bezierCurveTo(33, 72, 35, 62, 35, 50);
+      x.bezierCurveTo(35, 32, 42, 22, 50, 22);
+      x.bezierCurveTo(58, 22, 65, 32, 65, 50);
+      x.bezierCurveTo(65, 62, 67, 72, 71, 78);
+      x.closePath();
+      x.fill();
+      x.beginPath(); x.ellipse(50, 79, 23, 6, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = shade(color, -0.35);
+      x.beginPath(); x.arc(50, 88, 5, 0, Math.PI * 2); x.fill();
+      loop(50, 17);
+      break;
+    }
+    case 'snowflake': {
+      x.shadowColor = 'rgba(140,200,255,0.9)';
+      x.shadowBlur = 8 * s;
+      x.shadowOffsetY = 0;
+      x.strokeStyle = '#f2f9ff';
+      x.lineWidth = 4;
+      for (let k = 0; k < 6; k++) {
+        x.save();
+        x.translate(50, 54);
+        x.rotate((k * Math.PI) / 3);
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -34); x.stroke();
+        for (const [y, len] of [[-24, 11], [-14, 8]]) {
+          x.beginPath(); x.moveTo(0, y); x.lineTo(-len, y - len * 0.8); x.moveTo(0, y); x.lineTo(len, y - len * 0.8); x.stroke();
+        }
+        x.restore();
+      }
+      loop(50, 10);
+      break;
+    }
+    case 'bow': {
+      x.fillStyle = linear(14, 30, 86, 70, color);
+      x.strokeStyle = shade(color, -0.4);
+      x.lineWidth = 1.4;
+      for (const sgn of [-1, 1]) {
+        x.beginPath(); x.ellipse(50 + sgn * 21, 46, 21, 14, sgn * 0.45, 0, Math.PI * 2); x.fill(); x.stroke();
+        x.beginPath();
+        x.moveTo(50, 52); x.lineTo(50 + sgn * 17, 90); x.lineTo(50 + sgn * 5, 84); x.lineTo(50 + sgn * -1, 56);
+        x.closePath(); x.fill(); x.stroke();
+      }
+      x.fillStyle = shade(color, -0.15);
+      x.beginPath(); x.arc(50, 50, 8.5, 0, Math.PI * 2); x.fill(); x.stroke();
+      loop(50, 22);
+      break;
+    }
+    case 'heart': {
+      const g = x.createRadialGradient(36, 36, 4, 50, 52, 46);
+      g.addColorStop(0, shade(color, 0.55));
+      g.addColorStop(0.45, color);
+      g.addColorStop(1, shade(color, -0.5));
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(50, 86);
+      x.bezierCurveTo(8, 58, 14, 22, 36, 24);
+      x.bezierCurveTo(44, 24, 50, 30, 50, 36);
+      x.bezierCurveTo(50, 30, 56, 24, 64, 24);
+      x.bezierCurveTo(86, 22, 92, 58, 50, 86);
+      x.closePath();
+      x.fill();
+      x.save();
+      x.shadowColor = 'transparent';
+      x.fillStyle = 'rgba(255,255,255,0.55)';
+      x.beginPath(); x.ellipse(32, 38, 8, 5, -0.7, 0, Math.PI * 2); x.fill();
+      x.restore();
+      loop(50, 16);
+      break;
+    }
+    default: { // bauble
+      sphere(50, 58, 32, color);
+      x.shadowColor = 'transparent';
+      x.fillStyle = GOLD;
+      x.fillRect(44, 17, 12, 8);
+      loop(50, 12.5);
+    }
+  }
+  return c.toDataURL('image/png');
+}
+
+/** Returns a PNG data URL. Uses the 3D model when possible, otherwise a drawn picture. */
 export function thumbnail(type, color, size = 176) {
   const info = typeInfo(type);
   const c = info.colorable ? color : info.defaultColor;
@@ -338,7 +528,11 @@ export function thumbnail(type, color, size = 176) {
     url = canvas.toDataURL('image/png');
     scene.remove(model);
   } catch (err) {
-    console.warn('Thumbnail failed', err);
+    console.warn('Thumbnail failed, using drawn picture instead:', err);
+    window.__thumbError = String(err && err.message ? err.message : err);
+  }
+  if (!url) {
+    try { url = drawFallback(info.id, c, size); } catch (err2) { console.warn('Fallback picture failed', err2); }
   }
   thumbCache.set(key, url);
   return url;
