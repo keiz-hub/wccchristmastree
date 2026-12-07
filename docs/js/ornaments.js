@@ -312,15 +312,16 @@ function initThumb() {
 }
 
 /** Returns a PNG data URL ('' if WebGL thumbnails are not possible). */
-export function thumbnail(type, color) {
+export function thumbnail(type, color, size = 176) {
   const info = typeInfo(type);
   const c = info.colorable ? color : info.defaultColor;
-  const key = `${info.id}|${c}`;
+  const key = `${info.id}|${c}|${size}`;
   if (thumbCache.has(key)) return thumbCache.get(key);
   let url = '';
   try {
     if (!thumb) initThumb();
     const { renderer, scene, camera, canvas } = thumb;
+    renderer.setSize(size, size, false);
     const model = buildOrnament(info.id, c, { loop: true });
     model.rotation.set(0.1, -0.5, 0);
     scene.add(model);
