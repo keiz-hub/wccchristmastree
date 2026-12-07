@@ -1,0 +1,13 @@
+{
+  "name": "school-christmas-tree-server",
+  "version": "1.0.0",
+  "description": "Backend for the shared school Christmas tree (zero dependencies).",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
