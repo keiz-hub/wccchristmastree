@@ -19,5 +19,5 @@ window.TREE_CONFIG = {
   BACKGROUND: 'assets/school.jpg',
 
   // Optional background music file (mp3/ogg). Leave empty to use the built-in soft music box.
-  MUSIC_URL: '',
+  MUSIC_URL: 'assets/pasko.mp3',
 };
