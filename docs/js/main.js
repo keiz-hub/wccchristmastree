@@ -552,19 +552,19 @@ $('#share-native').addEventListener('click', () => {
 });
 
 /* ---------- audio ---------- */
-const soundBtn = $('#btn-sound');
+/*const soundBtn = $('#btn-sound');
 soundBtn.addEventListener('click', async () => {
   const on = await audio.toggle();
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
-});
+});*/
 
-/*const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
+const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
 $('#btn-sound').addEventListener('click', async (e) => {
   const on = await audio.toggle();
   e.currentTarget.setAttribute('aria-pressed', String(on));
   e.currentTarget.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
-});*/
+});
 
 /* ---------- keyboard ---------- */
 stage.addEventListener('keydown', (e) => {
