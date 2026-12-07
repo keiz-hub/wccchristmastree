@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tree moderation</title>
+  <style>
+    :root { --blue:#143980; --gold:#fbad18; --ink:#0c1b3f; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:#eef2fa; color:var(--ink); }
+    header { background:var(--blue); color:#fff; padding:18px 20px; border-bottom:4px solid var(--gold); }
+    h1 { margin:0; font:700 20px Georgia,serif; }
+    h1 em { color:var(--gold); }
+    main { max-width:820px; margin:20px auto; padding:0 14px 60px; }
+    .card { background:#fff; border-radius:14px; padding:16px; box-shadow:0 2px 12px rgba(20,57,128,.1); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; }
+    input { flex:1; min-width:200px; padding:11px 12px; border:1px solid #b9c5e0; border-radius:10px; font:inherit; }
+    button { padding:10px 16px; border:0; border-radius:10px; background:var(--blue); color:#fff; font:600 14px inherit; cursor:pointer; }
+    button.gold { background:var(--gold); color:var(--blue); }
+    button.del { background:#c1272d; padding:8px 12px; }
+    ul { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:8px; }
+    li { background:#fff; border-radius:12px; padding:12px 14px; display:flex; gap:12px; align-items:center; justify-content:space-between; box-shadow:0 1px 6px rgba(20,57,128,.08); }
+    .who { font-weight:700; } .msg { color:#33466f; overflow-wrap:anywhere; } .meta { font-size:12px; color:#6b7a9c; }
+    .sw { width:14px; height:14px; border-radius:50%; display:inline-block; margin-right:6px; border:1px solid rgba(0,0,0,.2); vertical-align:-2px; }
+    .err { color:#b00020; margin-top:10px; } .count { margin:14px 2px 0; color:#4a5b82; }
+  </style>
+</head>
+<body>
+  <header><h1>Tree moderation · <em>remove ornaments</em></h1></header>
+  <main>
+    <div class="card">
+      <p style="margin-top:0">Enter the <strong>ADMIN_KEY</strong> you set on Render. It stays in this browser tab only.</p>
+      <form class="row" id="f">
+        <input id="key" type="password" placeholder="Admin key" autocomplete="current-password" required>
+        <button class="gold" type="submit">Load ornaments</button>
+      </form>
+      <p class="err" id="err" hidden></p>
+    </div>
+    <p class="count" id="count" hidden></p>
+    <ul id="list"></ul>
+  </main>
+  <script src="config.js"></script>
+  <script>
+    const API = String((window.TREE_CONFIG || {}).API_URL || '').replace(/\/+$/, '');
+    const $ = (s) => document.querySelector(s);
+    let key = '';
+    async function api(path, opts = {}) {
+      const r = await fetch(API + path, { ...opts, headers: { 'X-Admin-Key': key, ...(opts.headers || {}) } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('Error ' + r.status));
+      return d;
+    }
+    async function load() {
+      const err = $('#err'); err.hidden = true;
+      try {
+        const d = await api('/api/admin/ornaments');
+        render(d.ornaments);
+      } catch (e) { err.textContent = e.message; err.hidden = false; $('#list').innerHTML = ''; }
+    }
+    function render(items) {
+      $('#count').hidden = false;
+      $('#count').textContent = items.length + ' ornament' + (items.length === 1 ? '' : 's') + ' (newest first)';
+      const ul = $('#list'); ul.innerHTML = '';
+      items.forEach((o) => {
+        const li = document.createElement('li');
+        const left = document.createElement('div');
+        const who = document.createElement('div'); who.className = 'who';
+        const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = o.color;
+        who.append(sw, document.createTextNode(o.name || '(no name)'));
+        const msg = document.createElement('div'); msg.className = 'msg';
+        msg.textContent = (o.sealed ? '🔒 ' : '') + (o.message || '—');
+        const meta = document.createElement('div'); meta.className = 'meta';
+        meta.textContent = o.type + ' · ' + new Date(o.createdAt).toLocaleString();
+        left.append(who, msg, meta);
+        const b = document.createElement('button'); b.className = 'del'; b.textContent = 'Remove';
+        b.onclick = async () => {
+          if (!confirm('Remove this ornament?')) return;
+          try { await api('/api/ornaments/' + encodeURIComponent(o.id), { method: 'DELETE' }); li.remove(); }
+          catch (e) { alert(e.message); }
+        };
+        li.append(left, b); ul.append(li);
+      });
+    }
+    $('#f').addEventListener('submit', (e) => { e.preventDefault(); key = $('#key').value; load(); });
+  </script>
+</body>
+</html>

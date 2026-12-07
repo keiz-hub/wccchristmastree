@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Our School Christmas Tree</title>
+  <meta name="description" content="One shared 3D Christmas tree for our whole school. Hang an ornament, leave a wish, and share the link so everyone can decorate it together.">
+  <meta name="theme-color" content="#143980">
+
+  <!-- ✏️ After deploying, replace YOUR-USERNAME / YOUR-REPO with your real GitHub Pages address.
+       Social apps (Facebook, Messenger, Viber, X) need absolute URLs for the preview image. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Our School Christmas Tree">
+  <meta property="og:title" content="Decorate our school Christmas tree 🎄">
+  <meta property="og:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
+  <meta property="og:url" content="https://YOUR-USERNAME.github.io/YOUR-REPO/">
+  <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Decorate our school Christmas tree 🎄">
+  <meta name="twitter:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
+  <meta name="twitter:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/assets/og.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- School photo background (blurred + brand overlay) -->
+  <div id="bg" aria-hidden="true">
+    <div class="bg-img"></div>
+    <div class="bg-tint"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- 3D scene -->
+  <main id="stage" tabindex="0" aria-label="Interactive 3D Christmas tree" aria-describedby="stage-help"></main>
+  <p id="stage-help" class="sr-only">Use the left and right arrow keys to turn the tree, plus and minus to zoom. Press the Decorate button to hang an ornament.</p>
+
+  <!-- Top bar -->
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="crest" id="crest" aria-hidden="true"><span id="crest-text">SCH</span></div>
+      <div class="brand-text">
+        <p class="eyebrow" id="school-name">Your School</p>
+        <h1>Our School <em>Christmas Tree</em></h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-wishes" type="button" aria-label="See all wishes" title="Wishes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-sound" type="button" aria-label="Turn music on" aria-pressed="false" title="Music">
+        <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+        <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Counter + connection status -->
+  <div class="hud">
+    <div class="stat glass" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span><strong id="stat-ornaments">0</strong> ornaments from <strong id="stat-people">0</strong> <span id="stat-people-label">classmates</span></span>
+    </div>
+    <div class="chip glass" id="status-chip" hidden>
+      <span class="spinner" aria-hidden="true"></span><span id="status-text">Waking up the tree…</span>
+    </div>
+  </div>
+
+  <!-- Bottom dock -->
+  <nav class="dock" id="dock" aria-label="Tree actions">
+    <button class="btn btn-primary" id="btn-decorate" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 5.6L20 9.3l-4.4 3.9L17 19l-5-3-5 3 1.4-5.8L4 9.3l5.6-.7L12 3Z"/></svg>
+      <span id="decorate-label">Decorate the tree</span>
+      <small id="left-label"></small>
+    </button>
+    <button class="btn btn-glass" id="btn-share" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      <span>Share</span>
+    </button>
+  </nav>
+
+  <!-- Hover tooltip (desktop) -->
+  <div class="tip glass" id="tip" hidden></div>
+
+  <!-- Ornament details card -->
+  <section class="orn-card glass" id="orn-card" hidden role="dialog" aria-label="Ornament details">
+    <img class="orn-thumb" id="orn-card-thumb" alt="" width="64" height="64">
+    <div class="orn-body">
+      <p class="orn-from">From <strong id="orn-card-name"></strong></p>
+      <p class="orn-msg" id="orn-card-msg"></p>
+      <p class="orn-meta" id="orn-card-meta"></p>
+    </div>
+    <div class="orn-actions">
+      <button class="icon-btn small danger" id="orn-card-remove" type="button" hidden aria-label="Remove my ornament" title="Remove my ornament">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+      </button>
+      <button class="icon-btn small" id="orn-card-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Decorate sheet (3 steps) -->
+  <section class="sheet glass" id="sheet" hidden role="dialog" aria-labelledby="sheet-title">
+    <header class="sheet-head">
+      <button class="icon-btn small" id="sheet-back" type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <div class="sheet-titles">
+        <h2 id="sheet-title">Choose an ornament</h2>
+        <p class="step-count" id="sheet-step">1 / 3</p>
+      </div>
+      <button class="icon-btn small" id="sheet-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="progress" aria-hidden="true"><i id="sheet-progress"></i></div>
+
+    <!-- Step 1 -->
+    <div class="step" id="step-1">
+      <div class="tray" id="tray" role="radiogroup" aria-label="Ornament"></div>
+      <div class="swatches-wrap" id="swatches-wrap">
+        <p class="label">Colour</p>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour"></div>
+      </div>
+      <button class="btn btn-primary wide" id="step1-next" type="button">Next — pick a spot</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step" id="step-2" hidden>
+      <p class="hint"><strong>Tap the tree</strong> where you want it to hang. Drag to turn the tree.</p>
+      <div class="nudge" role="group" aria-label="Fine-tune position">
+        <button class="icon-btn" id="nudge-left" type="button" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div class="nudge-mid">
+          <button class="icon-btn" id="nudge-up" type="button" aria-label="Move up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>
+          <button class="icon-btn" id="nudge-down" type="button" aria-label="Move down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+        </div>
+        <button class="icon-btn" id="nudge-right" type="button" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <button class="btn btn-primary wide" id="step2-next" type="button" disabled>Next — add your wish</button>
+    </div>
+
+    <!-- Step 3 -->
+    <form class="step" id="step-3" hidden autocomplete="off" novalidate>
+      <label class="field">
+        <span class="label">Your name <em id="name-count">0 / 30</em></span>
+        <input id="in-name" type="text" maxlength="30" placeholder="e.g. Maria, Grade 10" required>
+      </label>
+      <label class="field">
+        <span class="label">Your wish <em id="msg-count">0 / 40</em></span>
+        <input id="in-msg" type="text" maxlength="40" placeholder="Merry Christmas, everyone!">
+      </label>
+      <label class="switch" id="seal-row">
+        <input type="checkbox" id="in-seal">
+        <span class="track" aria-hidden="true"></span>
+        <span class="switch-text"><strong>Seal my wish</strong><small id="seal-help">Hidden until Christmas morning</small></span>
+      </label>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <button class="btn btn-primary wide" id="btn-hang" type="submit">Hang it on the tree</button>
+    </form>
+  </section>
+
+  <!-- Wishes drawer -->
+  <aside class="drawer glass" id="drawer" hidden role="dialog" aria-labelledby="drawer-title">
+    <header class="drawer-head">
+      <h2 id="drawer-title">Wishes on our tree</h2>
+      <button class="icon-btn small" id="drawer-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <ul class="wish-list" id="wish-list"></ul>
+    <p class="empty" id="wish-empty" hidden>No ornaments yet — be the first!</p>
+  </aside>
+
+  <!-- Share modal -->
+  <div class="modal" id="modal-share" hidden>
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="share-title">
+      <button class="icon-btn small modal-x" id="share-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 id="share-title">Invite everyone to decorate</h2>
+      <p class="muted">One tree for the whole school. Anyone with this link can hang an ornament.</p>
+      <div class="qr"><canvas id="qr-canvas" width="168" height="168" aria-label="QR code for the tree link" role="img"></canvas></div>
+      <div class="copy-row">
+        <input id="share-link" type="text" readonly aria-label="Tree link">
+        <button class="btn btn-primary" id="share-copy" type="button">Copy</button>
+      </div>
+      <button class="btn btn-glass wide" id="share-native" type="button" hidden>Share…</button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Intro splash -->
+  <div class="boot" id="boot">
+    <div class="boot-inner">
+      <div class="crest big" id="boot-crest"><span id="boot-crest-text">SCH</span></div>
+      <p class="eyebrow" id="boot-school">Your School</p>
+      <h2>Our School <em>Christmas Tree</em></h2>
+      <div class="boot-bar" aria-hidden="true"><i></i></div>
+      <p class="boot-note" id="boot-note">Lighting the tree…</p>
+    </div>
+  </div>
+
+  <noscript><p class="noscript">This tree needs JavaScript to shine. Please enable it and reload.</p></noscript>
+</body>
+</html>
