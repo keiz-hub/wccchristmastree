@@ -598,8 +598,8 @@ export function createScene(container, opts = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
-    const distV = 4.35 / tanHalf;
-    const distH = 3.1 / (tanHalf * camera.aspect);
+    const distV = 5.5 / tanHalf;
+    const distH = 3.9 / (tanHalf * camera.aspect);
     baseDist = Math.max(distV, distH);
     controls.minDistance = baseDist * 0.5;
     controls.maxDistance = baseDist * 1.35;
