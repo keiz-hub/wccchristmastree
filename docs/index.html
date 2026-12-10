@@ -10,18 +10,20 @@
   <!-- ✏️ After deploying, replace YOUR-USERNAME / YOUR-REPO with your real GitHub Pages address.
        Social apps (Facebook, Messenger, Viber, X) need absolute URLs for the preview image. -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="WCC Christmas Tree">
-  <meta property="og:title" content="Decorate the WCC 3D Christmas Tree 🎄">
-  <meta property="og:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
+  <meta property="og:site_name" content="World Citi Colleges - Guimba Campus">
+  <meta property="og:title" content="Come decorate our Christmas tree 🎄">
+  <meta property="og:description" content="Come and join us decorating our Christmas tree. Hang your ornament and make a wish!">
   <meta property="og:url" content="https://keiz-hub.github.io/wccchristmastree/">
-  <meta property="og:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png">
+  <meta property="og:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png?v=2">
+  <meta property="og:image:secure_url" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png?v=2">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="fb:app_id" content="...">
+  <meta property="og:image:alt" content="A decorated Christmas tree - World Citi Colleges Guimba Campus">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Decorate the WCC 3D Christmas Tree 🎄">
-  <meta name="twitter:description" content="Hang an ornament and leave a wish on our shared 3D Christmas tree.">
-  <meta name="twitter:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png">
+  <meta name="twitter:title" content="Come decorate our Christmas tree 🎄">
+  <meta name="twitter:description" content="Come and join us decorating our Christmas tree.">
+  <meta name="twitter:image" content="https://keiz-hub.github.io/wccchristmastree/assets/og.png?v=2">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,9 +77,9 @@
   <!-- Top bar -->
   <header class="topbar glass">
     <div class="brand">
-      <div class="crest" id="crest" aria-hidden="true"><span id="crest-text">SCH</span></div>
+      <div class="crest" id="crest" aria-hidden="true"><span id="crest-text">WCC</span></div>
       <div class="brand-text">
-        <p class="eyebrow" id="school-name">Your School</p>
+        <p class="eyebrow" id="school-name">World Citi Colleges</p>
         <h1>WCC <em>Christmas Tree</em></h1>
       </div>
     </div>
@@ -165,7 +167,7 @@
 
     <!-- Step 2 -->
     <div class="step" id="step-2" hidden>
-      <p class="hint"><strong>Move the ornament</strong> where you want it to hang. Drag to turn the tree.</p>
+      <p class="hint"><strong>Tap the tree</strong> where you want it to hang. Drag to turn the tree.</p>
       <div class="nudge" role="group" aria-label="Fine-tune position">
         <button class="icon-btn" id="nudge-left" type="button" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
         <div class="nudge-mid">
@@ -190,7 +192,7 @@
       <label class="switch" id="seal-row">
         <input type="checkbox" id="in-seal">
         <span class="track" aria-hidden="true"></span>
-        <span class="switch-text"><strong>Seal my wish</strong><small id="seal-help">Hidden until Christmas</small></span>
+        <span class="switch-text"><strong>Seal my wish</strong><small id="seal-help">Hidden until Christmas Day</small></span>
       </label>
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <button class="btn btn-primary wide" id="btn-hang" type="submit">Hang it on the tree</button>
@@ -200,7 +202,7 @@
   <!-- Wishes drawer -->
   <aside class="drawer glass" id="drawer" hidden role="dialog" aria-labelledby="drawer-title">
     <header class="drawer-head">
-      <h2 id="drawer-title">Wishes Tab</h2>
+      <h2 id="drawer-title">Wishes on our tree</h2>
       <button class="icon-btn small" id="drawer-close" type="button" aria-label="Close">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
@@ -232,7 +234,7 @@
   <div class="boot" id="boot">
     <div class="boot-inner">
       <div class="crest big" id="boot-crest"><span id="boot-crest-text">WCC</span></div>
-      <p class="eyebrow" id="boot-school">World Citi Colleges - Guimba Campus</p>
+      <p class="eyebrow" id="boot-school">Your School</p>
       <h2>WCC <em>Christmas Tree</em></h2>
       <div class="boot-bar" aria-hidden="true"><i></i></div>
       <p class="boot-note" id="boot-note">Lighting the tree…</p>
