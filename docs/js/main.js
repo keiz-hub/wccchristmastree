@@ -10,11 +10,14 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- branding ---------- */
 const schoolName = cfg.SCHOOL_NAME || 'Our School';
 const short = (cfg.SCHOOL_SHORT || schoolName.slice(0, 3)).toUpperCase();
-$('#school-name').textContent = schoolName;
-$('#boot-school').textContent = schoolName;
+// Tolerant on purpose: if an element was removed from index.html, skip it instead of stopping the whole site.
+const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
+setText('#school-name', schoolName);
+setText('#boot-school', schoolName);
 document.title = `${schoolName} Christmas Tree`;
 if (cfg.BACKGROUND) document.documentElement.style.setProperty('--bg-url', `url("${cfg.BACKGROUND}")`);
-document.querySelector('#bg .bg-img').style.setProperty('--bg-url', `url("${cfg.BACKGROUND || ''}")`);
+const bgImg = document.querySelector('#bg .bg-img');
+if (bgImg) bgImg.style.setProperty('--bg-url', `url("${cfg.BACKGROUND || ''}")`);
 // The page already did this in a small early script (so the logo shows instantly); this is the backup.
 for (const [crest, text] of [[$('#crest'), $('#crest-text')], [$('#boot-crest'), $('#boot-crest-text')]]) {
   if (!text) continue; // already replaced by the logo image
@@ -777,21 +780,21 @@ function ensurePosted() {
     toast(ok ? 'Invite copied — paste it to your friends! 🔗' : 'Press and hold the link to copy it.', ok ? 'info' : 'error');
   });
 
-  // Messenger: on phones this opens the Messenger app with the link ready to send.
-  // Computers have no Messenger share address, so we copy the invite and open Messenger to paste it.
+  // Messenger builds its preview card (your og.png) most reliably when the message is just the link,
+  // so we copy only the link. On phones the Messenger app opens with the link ready to send.
   el.querySelector('#posted-messenger').addEventListener('click', async () => {
     const link = shareUrl();
     if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
       const t = setTimeout(async () => {
         if (document.hidden) return; // the app opened
-        const ok = await copyText(inviteText());
-        toast(ok ? 'Invite copied — open Messenger and paste it. 💬' : 'Messenger did not open. Use “Copy invite” instead.', ok ? 'info' : 'error', 5000);
+        const ok = await copyText(link);
+        toast(ok ? 'Link copied — open Messenger and paste it. 💬' : 'Messenger did not open. Use “Copy invite” instead.', ok ? 'info' : 'error', 5000);
       }, 1600);
       document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
       window.location.href = `fb-messenger://share/?link=${encodeURIComponent(link)}`;
     } else {
-      const ok = await copyText(inviteText());
-      toast(ok ? 'Invite copied — paste it into the Messenger chat. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 6000);
+      const ok = await copyText(link);
+      toast(ok ? 'Link copied — paste it into a Messenger chat and the picture appears. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 6000);
       window.open('https://www.messenger.com/', '_blank', 'noopener');
     }
   });
@@ -832,14 +835,13 @@ function closePosted(silent = false) {
 /* ---------- audio ---------- */
 const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
 const soundBtn = $('#btn-sound');
-// Music credit (set MUSIC_CREDIT in config.js). Shown while the music is playing.
+// Music credit (set MUSIC_CREDIT in config.js). Always visible, under the ornament counter at the top.
 const creditText = String(cfg.MUSIC_CREDIT || '').trim();
-let creditEl = null;
 if (creditText) {
-  creditEl = document.createElement('p');
+  const creditEl = document.createElement('p');
   creditEl.id = 'music-credit';
   creditEl.textContent = `♪ ${creditText}`;
-  creditEl.hidden = true;
+  creditEl.style.cssText = 'position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top, 0px) + 118px);margin:0;width:max-content;max-width:calc(100% - 24px);padding:6px 14px;border-radius:16px;background:rgba(8,26,68,.6);border:1px solid rgba(251,173,24,.34);color:#fff;font-size:11.5px;line-height:1.3;text-align:center;pointer-events:none;';
   document.body.appendChild(creditEl);
 } else if (cfg.MUSIC_URL) {
   console.warn('MUSIC_URL is set but MUSIC_CREDIT is empty. Add the music credit/licence text to config.js.');
@@ -847,8 +849,6 @@ if (creditText) {
 function paintSound(on) {
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
-  if (creditEl) creditEl.hidden = !on;
-  document.body.classList.toggle('has-credit', !!(creditEl && on));
 }
 soundBtn.addEventListener('click', async () => {
   const wasOn = audio.isOn();
