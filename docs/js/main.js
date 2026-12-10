@@ -835,18 +835,21 @@ function closePosted(silent = false) {
 /* ---------- audio ---------- */
 const audio = createAudio({ musicUrl: cfg.MUSIC_URL || '' });
 const soundBtn = $('#btn-sound');
-// Music credit (set MUSIC_CREDIT in config.js). Always visible, under the ornament counter at the top.
+// Music credit (set MUSIC_CREDIT in config.js). Shown at the bottom, only while music plays.
 const creditText = String(cfg.MUSIC_CREDIT || '').trim();
 if (creditText) {
   const creditEl = document.createElement('p');
   creditEl.id = 'music-credit';
   creditEl.textContent = `♪ ${creditText}`;
-  creditEl.style.cssText = 'position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top, 0px) + 118px);margin:0;width:max-content;max-width:calc(100% - 24px);padding:6px 14px;border-radius:16px;background:rgba(8,26,68,.6);border:1px solid rgba(251,173,24,.34);color:#fff;font-size:11.5px;line-height:1.3;text-align:center;pointer-events:none;';
+  // Sits just above the Decorate / Share buttons and only shows while the music is playing.
+  creditEl.style.cssText = 'position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 86px);margin:0;width:max-content;max-width:calc(100% - 24px);padding:6px 14px;border-radius:16px;background:rgba(8,26,68,.6);border:1px solid rgba(251,173,24,.34);color:#fff;font-size:11.5px;line-height:1.3;text-align:center;pointer-events:none;display:none;';
   document.body.appendChild(creditEl);
 } else if (cfg.MUSIC_URL) {
   console.warn('MUSIC_URL is set but MUSIC_CREDIT is empty. Add the music credit/licence text to config.js.');
 }
 function paintSound(on) {
+  const cr = document.getElementById('music-credit');
+  if (cr) cr.style.display = on ? 'block' : 'none';
   soundBtn.setAttribute('aria-pressed', String(on));
   soundBtn.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
 }
