@@ -3,6 +3,7 @@ import { PALETTE, TYPES, typeInfo, thumbnail } from './ornaments.js';
 import { loadTree, postOrnament, deleteOrnament, connectStream, mine, profile } from './api.js';
 import { createAudio } from './audio.js';
 import { $, $$, toast, timeAgo, copyText, lockIcon, renderQr } from './ui.js';
+import { drawQr } from './qr.js';
 
 const cfg = window.TREE_CONFIG || {};
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +36,7 @@ for (const [crest, text] of [[$('#crest'), $('#crest-text')], [$('#boot-crest'),
 /* ---------- state ---------- */
 const S = {
   ornaments: new Map(),
-  limits: { maxPerDevice: 1, nameMax: 30, messageMax: 40, revealAt: null, revealed: false },
+  limits: { maxPerDevice: 5, nameMax: 30, messageMax: 40, revealAt: null, revealed: false },
   stats: { ornaments: 0, contributors: 0 },
   loaded: false,
   draft: { type: 'bauble', color: PALETTE[0].hex, a: 0, h: 0.45, placed: false },
@@ -579,12 +580,13 @@ function loadImage(src) {
   });
 }
 
-/** Draws a square, brand-coloured picture of the visitor's own ornament with the invitation. */
+/** Draws the brand-coloured invitation picture: the visitor's ornament, the invitation and a QR code to the tree. */
 async function makeShareImage(o) {
   const W = 1080;
+  const H = 1350;
   const c = document.createElement('canvas');
   c.width = W;
-  c.height = W;
+  c.height = H;
   const ctx = c.getContext('2d');
   try {
     await Promise.all([
@@ -597,37 +599,37 @@ async function makeShareImage(o) {
   const sans = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
   // background
-  const bg = ctx.createLinearGradient(0, 0, 0, W);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#1d4fb3');
   bg.addColorStop(0.45, '#143980');
   bg.addColorStop(1, '#081a44');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, W);
+  ctx.fillRect(0, 0, W, H);
 
   // soft gold glow behind the ornament
-  const glow = ctx.createRadialGradient(W / 2, 430, 30, W / 2, 430, 400);
+  const glow = ctx.createRadialGradient(W / 2, 400, 30, W / 2, 400, 380);
   glow.addColorStop(0, 'rgba(251,173,24,0.42)');
   glow.addColorStop(1, 'rgba(251,173,24,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, W);
+  ctx.fillRect(0, 0, W, H);
 
   // snow
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 110; i++) {
     ctx.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.5})`;
     ctx.beginPath();
-    ctx.arc(rnd() * W, rnd() * W, 1.5 + rnd() * 3.5, 0, Math.PI * 2);
+    ctx.arc(rnd() * W, rnd() * H, 1.5 + rnd() * 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // gold frame
   ctx.strokeStyle = '#fbad18';
   ctx.lineWidth = 5;
-  ctx.strokeRect(34, 34, W - 68, W - 68);
+  ctx.strokeRect(34, 34, W - 68, H - 68);
   ctx.strokeStyle = 'rgba(251,173,24,0.45)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(54, 54, W - 108, W - 108);
+  ctx.strokeRect(54, 54, W - 108, H - 108);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -648,17 +650,16 @@ async function makeShareImage(o) {
       ctx.shadowColor = 'rgba(0,0,0,0.45)';
       ctx.shadowBlur = 40;
       ctx.shadowOffsetY = 18;
-      ctx.drawImage(img, W / 2 - 280, 175, 560, 560);
+      ctx.drawImage(img, W / 2 - 210, 170, 420, 420);
       ctx.restore();
     } catch { /* leave the glow only */ }
   }
 
-  // invitation
-  // Both title lines are shrunk (never cut off) so they stay inside the gold frame.
+  // invitation: both title lines are shrunk (never cut off) so they stay inside the gold frame.
   const MAXW = W - 220;
   const a = 'decorating our ';
   const b = 'Christmas tree';
-  let fs = 74;
+  let fs = 70;
   const widths = (size) => {
     ctx.font = `700 ${size}px ${serif}`;
     const w1 = ctx.measureText('Come and join us').width;
@@ -674,25 +675,52 @@ async function makeShareImage(o) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
   ctx.font = `700 ${fs}px ${serif}`;
-  ctx.fillText('Come and join us', W / 2, 810);
+  ctx.fillText('Come and join us', W / 2, 700);
 
   const x = (W - (m.wa + m.wb)) / 2;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
   ctx.font = `700 ${fs}px ${serif}`;
-  ctx.fillText(a, x, 810 + fs * 1.2);
+  ctx.fillText(a, x, 700 + fs * 1.2);
   ctx.fillStyle = '#fbad18';
   ctx.font = `italic 600 ${fs}px ${serif}`;
-  ctx.fillText(b, x + m.wa, 810 + fs * 1.2);
+  ctx.fillText(b, x + m.wa, 700 + fs * 1.2);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
-  ctx.font = `500 34px ${sans}`;
-  ctx.fillText(o.name ? `Hung by ${o.name}` : 'Hang your own ornament today', W / 2, 964, W - 200);
+  ctx.font = `500 32px ${sans}`;
+  ctx.fillText(o.name ? `Hung by ${o.name}` : 'Hang your own ornament today', W / 2, 700 + fs * 1.2 + 62, W - 200);
 
+  // QR code panel (scan to open the tree)
+  const QS = 280; // panel size
+  const qx = (W - QS) / 2;
+  const qy = 905;
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 10;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(qx - 14, qy - 14, QS + 28, QS + 28, 26); else ctx.rect(qx - 14, qy - 14, QS + 28, QS + 28);
+  ctx.fill();
+  ctx.restore();
+  try {
+    const qc = document.createElement('canvas');
+    qc.width = QS;
+    qc.height = QS;
+    drawQr(qc, shareUrl(), { dark: '#143980', light: '#ffffff', margin: 1 });
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qc, qx, qy);
+    ctx.imageSmoothingEnabled = true;
+  } catch (err) { console.warn('QR failed', err); }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `600 30px ${sans}`;
+  ctx.fillText('Scan to decorate the tree', W / 2, qy + QS + 62, W - 200);
   ctx.fillStyle = '#fbad18';
-  ctx.font = `600 28px ${sans}`;
-  ctx.fillText(shareUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1018, W - 200);
+  ctx.font = `600 26px ${sans}`;
+  ctx.fillText(shareUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, qy + QS + 104, W - 200);
 
   const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
   return { blob, url: c.toDataURL('image/png') };
@@ -710,27 +738,17 @@ function ensurePosted() {
       </button>
       <h2 id="posted-title">Your ornament is on the tree!</h2>
       <p class="muted">Invite your friends to come and decorate it too.</p>
-      <div class="share-preview"><img id="posted-img" alt="Picture of your ornament with an invitation to decorate our Christmas tree" width="300" height="300"></div>
+      <div class="share-preview"><img id="posted-img" alt="Picture of your ornament with an invitation to decorate our Christmas tree" width="300" height="375"></div>
       <div class="share-actions">
         <button class="btn btn-primary wide" id="posted-share" type="button">Share with friends</button>
         <div class="row2">
-          <button class="btn btn-glass" id="posted-messenger" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.9 3 3 6.8 3 11.5c0 2.6 1.2 4.9 3.1 6.4V21l3-1.7c.9.3 1.9.4 2.9.4 5.1 0 9-3.8 9-8.2S17.100 3 12 3Z"/><path d="m7.500 13.500 3.200-3.400 2.300 2.300 3.400-2.300"/></svg>
-            <span>Messenger</span>
-          </button>
           <button class="btn btn-glass" id="posted-facebook" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8.500c0-.3.200-.5.500-.5Z"/></svg>
             <span>Facebook</span>
           </button>
-        </div>
-        <div class="row2">
           <button class="btn btn-glass" id="posted-save" type="button">Save image</button>
-          <button class="btn btn-glass" id="posted-copy" type="button">Copy invite</button>
         </div>
-        <div class="row2">
-          <button class="link-btn" id="posted-qr" type="button">Show QR code</button>
-          <button class="link-btn" id="posted-done" type="button">Close</button>
-        </div>
+        <button class="link-btn" id="posted-done" type="button">Close</button>
         <p class="tiny">You can share again anytime with the Share button.</p>
       </div>
     </div>`;
@@ -740,7 +758,6 @@ function ensurePosted() {
   el.addEventListener('click', (e) => { if (e.target === el) closePosted(); });
   el.querySelector('#posted-x').addEventListener('click', closePosted);
   el.querySelector('#posted-done').addEventListener('click', () => closePosted());
-  el.querySelector('#posted-qr').addEventListener('click', () => { closePosted(true); openShare(); });
 
   el.querySelector('#posted-share').addEventListener('click', async () => {
     const title = `${schoolName} Christmas Tree`;
@@ -765,38 +782,7 @@ function ensurePosted() {
 
   el.querySelector('#posted-save').addEventListener('click', () => {
     if (!posted.blob) { toast('The picture is still being made — one moment…'); return; }
-    const href = URL.createObjectURL(posted.blob);
-    const a = document.createElement('a');
-    a.href = href;
-    a.download = 'my-christmas-ornament.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 4000);
-  });
-
-  el.querySelector('#posted-copy').addEventListener('click', async () => {
-    const ok = await copyText(inviteText());
-    toast(ok ? 'Invite copied — paste it to your friends! 🔗' : 'Press and hold the link to copy it.', ok ? 'info' : 'error');
-  });
-
-  // Messenger builds its preview card (your og.png) most reliably when the message is just the link,
-  // so we copy only the link. On phones the Messenger app opens with the link ready to send.
-  el.querySelector('#posted-messenger').addEventListener('click', async () => {
-    const link = shareUrl();
-    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      const t = setTimeout(async () => {
-        if (document.hidden) return; // the app opened
-        const ok = await copyText(link);
-        toast(ok ? 'Link copied — open Messenger and paste it. 💬' : 'Messenger did not open. Use “Copy invite” instead.', ok ? 'info' : 'error', 5000);
-      }, 1600);
-      document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
-      window.location.href = `fb-messenger://share/?link=${encodeURIComponent(link)}`;
-    } else {
-      const ok = await copyText(link);
-      toast(ok ? 'Link copied — paste it into a Messenger chat and the picture appears. 💬' : 'Open Messenger and paste the link.', ok ? 'info' : 'error', 6000);
-      window.open('https://www.messenger.com/', '_blank', 'noopener');
-    }
+    openSavePreview();
   });
 
   el.querySelector('#posted-facebook').addEventListener('click', () => {
@@ -804,6 +790,60 @@ function ensurePosted() {
     window.open(u, '_blank', 'noopener,width=640,height=560');
   });
   return posted;
+}
+
+/* Save-image preview: shows the final picture (with its QR code) before it is downloaded. */
+let savePrev = null;
+function ensureSavePreview() {
+  if (savePrev) return savePrev;
+  const el = document.createElement('div');
+  el.className = 'modal';
+  el.hidden = true;
+  el.style.zIndex = '25';
+  el.innerHTML = `
+    <div class="modal-card glass posted save-preview" role="dialog" aria-modal="true" aria-labelledby="savep-title">
+      <button class="icon-btn small modal-x" id="savep-x" type="button" aria-label="Close preview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 id="savep-title">Save your picture</h2>
+      <p class="muted">Anyone can scan the QR code to join in.</p>
+      <img id="savep-img" alt="Preview of the picture to be saved, with a QR code to the Christmas tree">
+      <div class="share-actions">
+        <button class="btn btn-primary wide" id="savep-download" type="button">Download image</button>
+        <button class="link-btn" id="savep-close" type="button">Back</button>
+        <p class="tiny">On some phones: press and hold the picture, then choose “Save image”.</p>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+  savePrev = { el, img: el.querySelector('#savep-img') };
+  const close = () => closeSavePreview();
+  el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  el.querySelector('#savep-x').addEventListener('click', close);
+  el.querySelector('#savep-close').addEventListener('click', close);
+  el.querySelector('#savep-download').addEventListener('click', () => {
+    if (!posted || !posted.blob) return;
+    const href = URL.createObjectURL(posted.blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = 'wcc-christmas-tree-invite.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 4000);
+    toast('Picture saved. 📥');
+  });
+  return savePrev;
+}
+function openSavePreview() {
+  const sp = ensureSavePreview();
+  sp.img.src = posted.url;
+  sp.el.hidden = false;
+  sp.el.querySelector('#savep-download').focus({ preventScroll: true });
+}
+function closeSavePreview() {
+  if (!savePrev) return;
+  savePrev.el.hidden = true;
+  posted?.el.querySelector('#posted-save')?.focus?.({ preventScroll: true });
 }
 
 async function showPosted(o) {
@@ -828,6 +868,7 @@ async function showPosted(o) {
 function closePosted(silent = false) {
   if (!posted) return;
   posted.el.hidden = true;
+  if (savePrev) savePrev.el.hidden = true;
   posted.lastFocus?.focus?.();
   if (!silent && left() > 0) toast(`You can hang ${left()} more ornament${left() === 1 ? '' : 's'}. ✨`);
 }
@@ -894,7 +935,8 @@ stage.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (posted && !posted.el.hidden) closePosted();
+  if (savePrev && !savePrev.el.hidden) closeSavePreview();
+  else if (posted && !posted.el.hidden) closePosted();
   else if (!modal.hidden) closeShare();
   else if (!sheet.hidden) closeSheet();
   else if (!drawer.hidden) closeDrawer();
