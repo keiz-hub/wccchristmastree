@@ -286,7 +286,7 @@ body.sheet-open .dock, body.drawer-open .dock { opacity: 0; transform: translate
 
 /* ---------- "Your ornament is on the tree" share window ---------- */
 .modal-card.posted { max-height: calc(100dvh - 32px); overflow-y: auto; }
-.share-preview img { display: block; width: min(300px, 100%); height: auto; aspect-ratio: 1 / 1; margin: 0 auto 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+.share-preview img { display: block; width: min(300px, 100%); height: auto; aspect-ratio: 4 / 5; margin: 0 auto 18px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
 .share-actions { display: grid; gap: 10px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .row2 .btn { padding: 0 12px; }
@@ -353,3 +353,5 @@ body.sheet-open #music-credit, body.drawer-open #music-credit { display: none !i
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .bg-img { animation: none; }
 }
+
+.save-preview > img { display: block; max-width: 100%; max-height: calc(100dvh - 330px); width: auto; height: auto; margin: 0 auto 16px; border-radius: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
